@@ -1,0 +1,36 @@
+type: array
+title: Response List Series
+items:
+  type: object
+  additionalProperties: false
+  required:
+    - id
+    - name
+    - status
+  properties:
+    id:
+      type: integer
+    name:
+      type: string
+    photo:
+      anyOf:
+        - type: string
+          format: uri
+          minLength: 1
+        - type: "null"
+    rating:
+      anyOf:
+        - type: integer
+          minimum: 1
+          maximum: 10
+        - type: "null"
+    status:
+      type: string
+      enum:
+        - watching
+        - watched
+        - will_watch
+    review:
+      anyOf:
+        - type: string
+        - type: "null"
