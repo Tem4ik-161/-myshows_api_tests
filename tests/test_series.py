@@ -1,12 +1,14 @@
 from http import HTTPStatus
 
+import allure
 import pytest
 import requests
 from jsonschema import validate
 from config.api_config import BASE_URL
+from fixtures.api_fixtures import api_session
 from helpers.file_helpers import load_yaml
 
-
+@allure.suite("Тесты на эндпоинт /series")
 class TestSeries:
     @pytest.mark.parametrize(
         "load_series_data",
@@ -17,22 +19,26 @@ class TestSeries:
          ],
          indirect=True,
     )
-    def test_series_get(self, load_series_data):
-        """Запрос на получение списка сериалов"""
+    @allure.title("Запрос на получение списка сериалов")
+    def test_series_get(self, load_series_data, api_session):
 
         expected_count = load_series_data
         print(f"Загрузили в базу строк = {expected_count}")
-        response = requests.get(
-            BASE_URL + "/series?sort=id_asc&page=0")
-        assert response.status_code == HTTPStatus.OK
+        with allure.step("Запрос списка сериалов"):
+            response = api_session.get(
+                BASE_URL + "/series?sort=id_asc&page=0")
+        with allure.step("Проверка кода ответа"):
+            assert response.status_code == HTTPStatus.OK
 
         """Проверка json схемы"""
         body = response.json()
         schema = load_yaml("series_get.yml")
-        validate(body, schema)
+        with allure.step("проверка схемы ответа"):
+            validate(body, schema)
 
-        print(f"{body} - строк в GET ответе")
-        assert len(body) == expected_count
+        print(f"{len(body)} - строк в GET ответе")
+        with allure.step("Проверка количества строк ответа и БД"):
+            assert len(body) == expected_count
 
     @pytest.mark.parametrize(
         "params, value",
@@ -45,8 +51,8 @@ class TestSeries:
         ],
         ids=["name", "photo", "rating", "status", "review"]
     )
-    def test_series_put_changing_fields(self, id_series, params, value):
-        """Запрос на изменение поля в ручке PUT, с учетом обязательных полей"""
+    @allure.title("Запрос на изменение поля в ручке PUT, с учетом обязательных полей")
+    def test_series_put_changing_fields(self, id_series, params, value, api_session):
 
         sql_values = {
             "name": "Во все тяжкие",
@@ -59,12 +65,14 @@ class TestSeries:
         payload = sql_values.copy()
         payload["id"] = id_series
         payload[params] = value
-
-        response = requests.put(
-            BASE_URL + "/series/" + str(id_series),
-            json=payload
-        )
-        assert response.status_code == HTTPStatus.OK
+        with allure.step("Запрос на изменение"):
+            response = api_session.put(
+                BASE_URL + "/series/" + str(id_series),
+                json=payload
+            )
+        with allure.step("Проверка кода ответа"):
+            assert response.status_code == HTTPStatus.OK
         body = response.json()
         schema = load_yaml("series_put.yml")
-        validate(body, schema)
+        with allure.step("Проверка схемы ответа"):
+            validate(body, schema)

@@ -15,3 +15,5 @@ __pycache__
 
 /*.json
 .pytest_cache
+allure-report
+allure-results

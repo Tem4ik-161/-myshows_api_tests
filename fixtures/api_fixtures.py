@@ -1,7 +1,10 @@
 import pytest
 import psycopg2
+import requests
 from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 import pathlib
+
+from helpers.api_helpers import ApiSession
 
 
 @pytest.fixture(scope="session")
@@ -83,3 +86,8 @@ def id_series(db_connection):
         with db_connection.cursor() as cursor:
             cursor.execute("DELETE FROM public.series WHERE id = %s;", (created_id,))
         db_connection.commit()
+
+@pytest.fixture(scope="session")
+def api_session():
+    session = requests.Session()
+    return ApiSession(session)
