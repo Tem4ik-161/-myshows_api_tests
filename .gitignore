@@ -1,6 +1,7 @@
 .DS_Store
 
 .venv
+venv
 .env*
 .vscode
 
@@ -9,7 +10,6 @@ celerybeat.pid
 
 __pycache__
 /volumes
-/config
 /logs
 /postgres
 
