@@ -11,7 +11,7 @@ from helpers.api_helpers import ApiSession
 def db_connection(psycopg=None):
     """Фикстура для подключения к БД"""
     conn = psycopg2.connect(
-        host="127.0.0.1",
+        host="msr-db",
         port="5432",
         database="my-shows-rating",
         user="postgres",

@@ -11,6 +11,11 @@ services:
     volumes:
       - ./volumes/postgresql/data:/var/lib/postgresql/data:rw
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d my-shows-rating"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   msr-backend-1:
     container_name: msr-backend-1
@@ -23,7 +28,8 @@ services:
     ports:
       - 8000:${PORT}
     depends_on:
-      - msr-db
+      msr-db:
+        condition: service_healthy
     restart: unless-stopped
 
   msr-backend-2:
@@ -35,7 +41,8 @@ services:
     ports:
       - 8001:${PORT}
     depends_on:
-      - msr-db
+      msr-db:
+        condition: service_healthy
     restart: unless-stopped
 
   msr-frontend:
@@ -69,3 +76,30 @@ services:
     depends_on:
       - msr-frontend
     restart: unless-stopped
+
+  api-tests:
+    container_name: api-tests
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      - msr-backend-1
+      - msr-backend-2
+    environment:
+      MY_SHOWS_HOST: http://msr-backend-1:8000/api/v1
+      MY_SHOWS_POSTGRES_DB: my-shows-rating
+      MY_SHOWS_POSTGRES_USER: postgres
+      MY_SHOWS_POSTGRES_PASSWORD: "123456"
+      MY_SHOWS_POSTGRES_HOST: msr-db
+      MY_SHOWS_POSTGRES_PORT: "5432"
+    volumes:
+      - ./allure-results:/app/allure-results
+    command: >
+      sh -c "
+        pip install pytest pytest-asyncio allure-pytest &&
+        pytest tests/test_series.py::TestSeries -v --alluredir=/app/allure-results
+      "
+
+networks:
+  default:
+    name: myshows_api_tests_test-network
